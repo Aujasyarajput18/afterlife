@@ -1,0 +1,7 @@
+/afterlife
+/afterlife.exe
+/dist/
+/afterlife-data/
+*.test
+*.out
+.DS_Store

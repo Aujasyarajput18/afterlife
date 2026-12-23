@@ -1,0 +1,9 @@
+*
+!cmd
+!internal
+!packs
+!web
+!go.mod
+!go.sum
+!LICENSE
+!THIRD_PARTY_NOTICES.txt

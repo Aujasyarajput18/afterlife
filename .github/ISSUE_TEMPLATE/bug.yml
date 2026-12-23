@@ -1,0 +1,35 @@
+name: Something is broken
+description: Afterlife did something it should not do
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Could it hurt people who use Afterlife? Then please
+        [report it privately](https://github.com/Aujasyarajput18/afterlife/security).
+
+        **Please don't attach a recording (`.alrec`).** It can contain passwords.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we see it ourselves?
+      description: If it also happens in the demo (`afterlife demo`), that helps a lot.
+  - type: textarea
+    id: log
+    attributes:
+      label: What did Afterlife print?
+      description: For systemd, `journalctl -u afterlife`. Remove what is private.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Afterlife and computer
+      description: "`afterlife version`, and what it runs on"
+    validations:
+      required: true

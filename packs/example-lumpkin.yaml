@@ -1,0 +1,141 @@
+afterlife: 1
+gadget:
+  name: Lumpkin Bedside Lamp
+  brand: Lumpkin
+  model: Bedside Lamp
+  kind: bulb
+  pretend: true
+  notes: An example. This gadget and its company are made up.
+servers:
+  api:
+    host: api.lumpkin.example
+    port: 80
+    speaks: http
+  main:
+    host: 203.0.113.1
+    port: 8081
+    speaks: websocket
+says:
+  - name: start
+    to: api
+    type: request
+    head: POST /getserver
+    answer:
+      status: 200 OK
+      headers:
+        - 'Date: {{date}}'
+        - 'Content-Type: application/json'
+        - 'Content-Length: 0'
+      text: '{"code": 0, "host": "{{host}}", "port": 8081}'
+      holes:
+        date:
+          clock: http
+        host:
+          address: true
+    seen: 4
+  - name: hello
+    to: main
+    type: text
+    with:
+      body.action: hello
+    answer:
+      text: '{"action": "welcome", "attrs": "{\"load\": {{load}}}", "trace": "{{trace}}", "mid": "{{mid}}", "code": 0, "at": "{{at}}"}'
+      holes:
+        at:
+          clock: 2006-01-02T15:04:05Z07:00
+        load:
+          unknown: "87"
+          guess: true
+        mid:
+          copy: body.mid
+        trace:
+          invent:
+            letters: 0123456789abcdef
+            length: 12
+          guess: true
+    seen: 4
+  - name: state
+    to: main
+    type: text
+    with:
+      body.action: state
+    reports:
+      - control: power
+        at: body.attrs~.sw
+        values:
+          "off": "OFF"
+          "on": "ON"
+      - control: brightness
+        at: body.attrs~.lum
+        scale: [10, 1000]
+      - control: temperature
+        at: body.attrs~.kelvin
+        scale: [2700, 6500]
+    answer:
+      text: '{"trace": "{{trace}}", "attrs": "{\"load\": {{load}}}", "mid": "{{mid}}", "at": "{{at}}", "code": 0, "action": "ok"}'
+      holes:
+        at:
+          clock: 2006-01-02T15:04:05Z07:00
+        load:
+          unknown: "59"
+          guess: true
+        mid:
+          copy: body.mid
+        trace:
+          invent:
+            letters: 0123456789abcdef
+            length: 12
+          guess: true
+    seen: 21
+  - name: ping
+    to: main
+    type: text
+    with:
+      body.action: ping
+    answer:
+      text: '{"at": "{{at}}", "attrs": "{\"load\": {{load}}}", "trace": "{{trace}}", "mid": "{{mid}}", "action": "pong"}'
+      holes:
+        at:
+          clock: 2006-01-02T15:04:05Z07:00
+        load:
+          unknown: "16"
+          guess: true
+        mid:
+          copy: body.mid
+        trace:
+          invent:
+            letters: 0123456789abcdef
+            length: 12
+          guess: true
+    seen: 23
+commands:
+  - sets:
+      - power
+      - brightness
+      - temperature
+    to: main
+    message:
+      text: '{"action": "set", "attrs": "{\"lum\": {{lum}}, \"sw\": \"{{sw}}\", \"kelvin\": {{kelvin}}}", "at": "{{at}}"}'
+      holes:
+        at:
+          clock: 2006-01-02T15:04:05Z07:00
+        kelvin:
+          control: temperature
+          scale: [2700, 6500]
+        lum:
+          control: brightness
+          scale: [10, 1000]
+        sw:
+          control: power
+          values:
+            "off": "OFF"
+            "on": "ON"
+    seen: 17
+proof:
+  date: "2026-11-03"
+  minutes: 4
+  actions: 17
+  hidden: 38%
+  right: 22
+  of: 22
+  guesses: 6

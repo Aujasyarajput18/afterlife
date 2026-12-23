@@ -1,0 +1,53 @@
+name: I tried a gadget
+description: Tell us how it went, also if it could not be rescued
+title: "Gadget: "
+labels: [gadget]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Every real gadget helps, also those that can't be rescued.
+
+        **Please don't attach a recording (`.alrec`).** It can contain passwords.
+  - type: input
+    id: gadget
+    attributes:
+      label: Which gadget is it?
+      description: Brand and model, as on the box. If you know it, also the version of its software.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options: [A plug, A bulb, Something else]
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How far did you get?
+      options:
+        - It never showed up in the dashboard
+        - It showed up, but Afterlife can't hear it
+        - It checks certificates, or everything is encrypted
+        - The lesson learned nothing
+        - The lesson learned some of it
+        - The lesson went well, but the shutdown drill failed
+        - It passed the shutdown drill
+        - Its company is gone, and it works with Afterlife
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened?
+      description: What did you do, and what did Afterlife say? The number of messages foreseen in the hidden test is interesting too.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Afterlife and computer
+      description: "`afterlife version`, and what it runs on"
+      placeholder: "v0.1.0, Raspberry Pi 4"

@@ -1,0 +1,129 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go test -race ./...
+
+  # Companies nobody designed. Those from 1,000,000 on are not for development,
+  # so they are not used here.
+  companies:
+    strategy:
+      fail-fast: false
+      matrix:
+        owner: ["", "-clumsy", "-past"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go test ./internal/trial -run TestCompanies -v -timeout 25m -companies 2000 -show 10 ${{ matrix.owner }} | grep -v "^ *--- PASS\|^=== "
+        shell: bash # a failure in a pipe is a failure
+
+  wrecked-input:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: learn, test: FuzzLearn }
+          - { package: wire, test: FuzzTalk }
+          - { package: wire, test: FuzzJSON }
+          - { package: record, test: FuzzRead }
+          - { package: relay, test: FuzzPackets }
+          - { package: engine, test: FuzzEngine }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go test ./internal/${{ matrix.package }} -run xxx -fuzz '^${{ matrix.test }}$' -fuzztime 60s -fuzzminimizetime 5x
+
+  # The finished program in a real network, with three gadgets to rescue.
+  house:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: sh test/house/run.sh check
+      - run: sh test/house/run.sh
+
+  # The two ways of starting it with the computer.
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build ./cmd/afterlife
+      - run: sudo install afterlife /usr/local/bin/
+      - run: sudo install -m 644 deploy/afterlife.service /etc/systemd/system/
+      - run: sudo systemctl enable --now afterlife
+      - run: curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:5252/api/state
+      - run: systemctl is-active afterlife
+      - run: test -n "$(sudo afterlife key --data /var/lib/afterlife)"
+      - if: always()
+        run: sudo journalctl -u afterlife --no-pager
+      - run: sudo systemctl disable --now afterlife
+
+      - run: docker build -t afterlife .
+      - run: docker run -d --name afterlife --network host --cap-drop ALL --cap-add NET_BIND_SERVICE -v afterlife:/data afterlife
+      - run: curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:5252/api/state
+      - run: test -n "$(docker exec afterlife /afterlife key)"
+      - if: always()
+        run: docker logs afterlife
+
+  builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: sh deploy/build.sh
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: for f in web/*.js; do node --input-type=module --check < "$f"; done
+        shell: bash

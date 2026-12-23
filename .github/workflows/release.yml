@@ -1,0 +1,25 @@
+# A tag such as v0.1.0 makes a draft of a release, with a program for every kind
+# of computer. Somebody has to look at it and publish it.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go test ./...
+      - run: sh deploy/build.sh "$TAG"
+      - run: gh release create "$TAG" dist/* --draft --title "$TAG" --notes "What is new is in the [changelog](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md). How to begin is in the [setup guide](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/setup.md)."

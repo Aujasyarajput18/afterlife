@@ -1,0 +1,94 @@
+afterlife: 1
+gadget:
+  name: Plonk Smart Plug
+  brand: Plonk
+  model: Smart Plug
+  kind: plug
+  pretend: true
+  notes: An example. This gadget and its company are made up.
+servers:
+  main:
+    host: device.plonk.example
+    port: 80
+    speaks: http
+says:
+  - name: hello
+    to: main
+    type: request
+    head: POST /api/v1/plug
+    with:
+      body.op: hello
+    answer:
+      status: 200 OK
+      headers:
+        - 'Date: {{date}}'
+        - 'Content-Type: application/json'
+        - 'Content-Length: 0'
+      text: '{"op":"welcome","seq":"{{seq}}","ts":{{ts}},"err":0}'
+      holes:
+        date:
+          clock: http
+        seq:
+          copy: body.seq
+        ts:
+          clock: s
+    seen: 4
+  - name: poll
+    to: main
+    type: request
+    head: POST /api/v1/plug
+    with:
+      body.op: state
+    reports:
+      - control: power
+        at: body.relay
+        values:
+          "off": "0"
+          "on": "1"
+    answer:
+      status: 200 OK
+      headers:
+        - 'Date: {{date}}'
+        - 'Content-Type: application/json'
+        - 'Content-Length: 0'
+      text: '{"err":0,"seq":"{{seq}}","ts":{{ts}},"op":"ok"}'
+      holes:
+        date:
+          clock: http
+        seq:
+          copy: body.seq
+        ts:
+          clock: s
+    delivers: true
+    seen: 73
+commands:
+  - sets:
+      - power
+    to: main
+    message:
+      status: 200 OK
+      headers:
+        - 'Date: {{date}}'
+        - 'Content-Type: application/json'
+        - 'Content-Length: 0'
+      text: '{"op":"set","relay":{{relay}},"ts":{{ts}},"err":0,"seq":"{{seq}}"}'
+      holes:
+        date:
+          clock: http
+        relay:
+          control: power
+          values:
+            "off": "0"
+            "on": "1"
+        seq:
+          copy: body.seq
+        ts:
+          clock: s
+    seen: 7
+proof:
+  date: "2026-11-03"
+  minutes: 3
+  actions: 7
+  hidden: 64%
+  right: 49
+  of: 49

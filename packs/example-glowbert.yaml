@@ -1,0 +1,172 @@
+afterlife: 1
+gadget:
+  name: Glowbert Color Bulb
+  brand: Glowbert
+  model: Color Bulb
+  kind: bulb
+  pretend: true
+  notes: An example. This gadget and its company are made up.
+servers:
+  main:
+    host: mq.glowbert.example
+    port: 8883
+    tls: true
+    speaks: mqtt
+  start:
+    host: start.glowbert.example
+    port: 443
+    tls: true
+    speaks: http
+says:
+  - name: start
+    to: start
+    type: request
+    head: GET /v2/dispatch
+    answer:
+      status: 200 OK
+      headers:
+        - 'Date: {{date}}'
+        - 'Content-Type: application/json'
+        - 'Content-Length: 0'
+      text: '{"code":0,"host":"mq.glowbert.example","port":8883,"token":"{{token}}"}'
+      holes:
+        date:
+          clock: http
+        token:
+          invent:
+            letters: 0123456789abcdef
+            length: 32
+            keep: token
+    seen: 4
+  - name: connect
+    to: main
+    type: connect
+    seen: 4
+  - name: subscribe
+    to: main
+    type: subscribe
+    seen: 4
+  - name: hello
+    to: main
+    type: publish
+    head: glowbert/*/up
+    with:
+      body.cmd: hello
+    answer:
+      topic: '{{topic}}/{{topic_2}}/down'
+      text: '{"code":0,"t":{{t}},"seq":"{{seq}}","cmd":"welcome"}'
+      holes:
+        seq:
+          copy: body.seq
+        t:
+          clock: ms
+        topic:
+          copy: topic.0
+        topic_2:
+          copy: topic.1
+    seen: 4
+  - name: state
+    to: main
+    type: publish
+    head: glowbert/*/up
+    with:
+      body.cmd: state
+    reports:
+      - control: power
+        at: body.state.lamp
+        values:
+          "off": "false"
+          "on": "true"
+      - control: brightness
+        at: body.state.dim
+        scale: [0, 254]
+      - control: color
+        at: body.state.rgb
+        color: '#rrggbb'
+    answer:
+      topic: '{{topic}}/{{topic_2}}/down'
+      text: '{"cmd":"ok","seq":"{{seq}}","code":0,"t":{{t}}}'
+      holes:
+        seq:
+          copy: body.seq
+        t:
+          clock: ms
+        topic:
+          copy: topic.0
+        topic_2:
+          copy: topic.1
+    seen: 22
+  - name: done
+    to: main
+    type: publish
+    head: glowbert/*/up
+    with:
+      body.cmd: done
+    seen: 18
+commands:
+  - sets:
+      - power
+    to: main
+    message:
+      topic: glowbert/{{topic}}/down
+      text: '{"t":{{t}},"state":{"lamp":{{lamp}}},"seq":"{{seq}}","cmd":"set"}'
+      holes:
+        lamp:
+          control: power
+          values:
+            "off": "false"
+            "on": "true"
+        seq:
+          count: always
+          start: 131
+        t:
+          clock: ms
+        topic:
+          recall: user
+          from: connect
+    seen: 6
+  - sets:
+      - brightness
+    to: main
+    message:
+      topic: glowbert/{{topic}}/down
+      text: '{"t":{{t}},"state":{"dim":{{dim}}},"seq":"{{seq}}","cmd":"set"}'
+      holes:
+        dim:
+          control: brightness
+          scale: [0, 254]
+        seq:
+          count: always
+          start: 131
+        t:
+          clock: ms
+        topic:
+          recall: user
+          from: connect
+    seen: 6
+  - sets:
+      - color
+    to: main
+    message:
+      topic: glowbert/{{topic}}/down
+      text: '{"t":{{t}},"state":{"rgb":"{{rgb}}"},"seq":"{{seq}}","cmd":"set"}'
+      holes:
+        rgb:
+          control: color
+          color: '#rrggbb'
+        seq:
+          count: always
+          start: 131
+        t:
+          clock: ms
+        topic:
+          recall: user
+          from: connect
+    seen: 6
+proof:
+  date: "2026-11-03"
+  minutes: 5
+  actions: 18
+  hidden: 38%
+  right: 13
+  of: 13

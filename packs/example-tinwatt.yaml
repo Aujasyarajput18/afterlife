@@ -1,0 +1,105 @@
+afterlife: 1
+gadget:
+  name: Tinwatt Mini Plug
+  brand: Tinwatt
+  model: Mini Plug
+  kind: plug
+  pretend: true
+  notes: An example. This gadget and its company are made up.
+servers:
+  main:
+    host: gw.tinwatt.example
+    port: 6668
+    speaks: raw
+    split:
+      by: frame
+      frame:
+        start: 55aa03
+        length:
+          at: 7
+          size: 1
+          add: 10
+        kind:
+          at: 3
+          size: 1
+        check:
+          method: crc16-modbus
+          before: 2
+          from: 0
+          until: 2
+says:
+  - name: hello
+    to: main
+    type: frame
+    with:
+      kind: "01"
+    answer:
+      bytes: 55aa0381{{number}}0500{{time}}
+      holes:
+        number:
+          copy: b4-7
+        time:
+          clock: s
+          size: 4
+    seen: 4
+  - name: state
+    to: main
+    type: frame
+    with:
+      kind: "05"
+    reports:
+      - control: power
+        at: b8-9
+        values:
+          "off": "00"
+          "on": "01"
+    answer:
+      bytes: 55aa0385{{number}}0100
+      holes:
+        number:
+          copy: b4-7
+    seen: 10
+  - name: ping
+    to: main
+    type: frame
+    with:
+      kind: "02"
+    answer:
+      bytes: 55aa0382{{number}}04{{time}}
+      holes:
+        number:
+          copy: b4-7
+        time:
+          clock: s
+          size: 4
+    seen: 16
+  - name: done
+    to: main
+    type: frame
+    with:
+      kind: "87"
+    seen: 6
+commands:
+  - sets:
+      - power
+    to: main
+    message:
+      bytes: 55aa030700{{count}}00030101{{power}}
+      holes:
+        count:
+          count: connection
+          start: 3
+          size: 1
+        power:
+          control: power
+          values:
+            "off": "00"
+            "on": "01"
+    seen: 6
+proof:
+  date: "2026-11-03"
+  minutes: 3
+  actions: 6
+  hidden: 65%
+  right: 21
+  of: 21
